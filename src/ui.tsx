@@ -33,6 +33,34 @@ export function Cover({
   );
 }
 
+export function Poster({
+  session,
+  className = "",
+}: {
+  session: Session;
+  className?: string;
+}) {
+  const { locked } = useApp();
+  const cat = categoryById(session.category);
+  return (
+    <NavLink to={`/session/${session.id}`} className={`group relative block overflow-hidden bg-panel ${className}`}>
+      <Cover
+        session={session}
+        className="absolute inset-0 h-full w-full transition duration-700 group-hover:scale-[1.04]"
+      />
+      <span className="absolute inset-0 bg-gradient-to-t from-ink via-ink/25 to-ink/10" />
+      <span className="absolute inset-x-0 bottom-0 flex flex-col gap-1 p-4 lg:p-5">
+        <span className="text-[11px] uppercase tracking-[0.18em] text-parchment/75">{cat?.name}</span>
+        <span className="display text-2xl leading-none text-parchment lg:text-3xl">{session.title}</span>
+        <span className="text-sm text-parchment/75">
+          {formatDuration(session.duration)}
+          {session.free ? " · Open" : locked(session) ? " · Membership" : ""}
+        </span>
+      </span>
+    </NavLink>
+  );
+}
+
 export function SessionRow({ session }: { session: Session }) {
   const { favorites, toggleFavorite, locked } = useApp();
   const cat = categoryById(session.category);
@@ -101,8 +129,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </NavLink>
         </div>
       </aside>
-      <div className="min-w-0 pb-36 lg:pb-28">
-        <div className="mx-auto w-full max-w-3xl px-5 pt-6 lg:px-10 lg:pt-10">{children}</div>
+      <div className="min-w-0 pb-28 lg:pb-24">
+        <header className="flex items-center justify-between border-b border-line px-5 py-4 lg:hidden">
+          <Mark />
+          <NavLink to="/subscribe" className="text-sm text-gold">
+            {app.plan ? "Member" : "Join"}
+          </NavLink>
+        </header>
+        {children}
       </div>
       <MiniPlayer />
       <FullPlayer />
@@ -171,26 +205,25 @@ function FullPlayer() {
   const timers = [null, 15, 30, 45] as const;
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-ink">
-      <div className="relative mx-auto flex min-h-full max-w-lg flex-col px-6 pb-10 pt-6">
-        <img src={current.cover} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-30" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-ink/40 via-ink/75 to-ink" />
-        <div className="relative flex items-center justify-between">
-          <button type="button" onClick={() => app.setExpanded(false)} className="text-sm text-parchment/80">
+      <div className="relative grid min-h-full lg:grid-cols-2">
+        <div className="relative min-h-[46vh] lg:min-h-screen">
+          <img src={current.cover} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <span className="absolute inset-0 bg-ink/35" />
+          <button type="button" onClick={() => app.setExpanded(false)} className="absolute left-5 top-5 text-sm text-parchment">
             Close
           </button>
-          <p className="text-[11px] uppercase tracking-[0.22em] text-mist">Now playing</p>
-          <span className="w-10" />
-        </div>
-        <div className="relative mt-10 flex flex-1 flex-col items-center">
-          <div className="relative grid h-56 w-56 place-items-center">
-            <span className={`absolute inset-4 rounded-full border border-gold/50 ${app.playing ? "breathe" : ""}`} />
-            <span className="absolute inset-10 rounded-full border border-parchment/20" />
-            <img src={current.cover} alt="" className="h-28 w-28 rounded-full object-cover" />
+          <div className="absolute inset-0 grid place-items-center">
+            <div className="relative grid h-64 w-64 place-items-center">
+              <span className={`absolute inset-0 rounded-full border border-parchment/40 ${app.playing ? "breathe" : ""}`} />
+              <span className="absolute inset-8 rounded-full border border-parchment/25" />
+              <img src={current.cover} alt="" className="h-36 w-36 rounded-full object-cover" />
+            </div>
           </div>
-          <h1 className="display mt-8 text-center text-4xl leading-none">{current.title}</h1>
-          <p className="mt-3 max-w-sm text-center text-sm leading-relaxed text-mist">{current.description}</p>
         </div>
-        <div className="relative mt-8">
+        <div className="flex flex-col justify-center px-6 py-10 lg:px-14">
+          <p className="text-[11px] uppercase tracking-[0.22em] text-mist">Now playing</p>
+          <h1 className="display mt-3 text-5xl leading-none lg:text-6xl">{current.title}</h1>
+          <p className="mt-4 max-w-md text-base leading-relaxed text-mist">{current.description}</p>
           <input
             aria-label="Session progress"
             type="range"
@@ -198,16 +231,16 @@ function FullPlayer() {
             max={current.duration}
             value={app.progress}
             onChange={(e) => app.seek(Number(e.target.value))}
-            className="w-full accent-gold"
+            className="mt-8 w-full accent-gold"
           />
-          <div className="mt-1 flex justify-between text-xs text-mist">
+          <div className="mt-2 flex justify-between text-xs text-mist">
             <span>{formatClock(app.progress)}</span>
             <span>{formatClock(current.duration)}</span>
           </div>
-          <div className="mt-1 h-0.5 overflow-hidden rounded-full bg-line">
+          <div className="mt-2 h-0.5 overflow-hidden bg-line">
             <div className="h-full bg-gold" style={{ width: `${pct}%` }} />
           </div>
-          <div className="mt-6 flex items-center justify-center gap-5">
+          <div className="mt-8 flex items-center gap-4">
             <button
               type="button"
               aria-label={saved ? "Remove from saved" : "Save"}
@@ -232,9 +265,9 @@ function FullPlayer() {
               <Download size={18} />
             </button>
           </div>
-          <div className="mt-8">
-            <p className="text-center text-[11px] uppercase tracking-[0.18em] text-mist">Sleep timer</p>
-            <div className="mt-3 flex justify-center gap-2">
+          <div className="mt-10">
+            <p className="text-[11px] uppercase tracking-[0.18em] text-mist">Sleep timer</p>
+            <div className="mt-3 flex flex-wrap gap-2">
               {timers.map((m) => (
                 <button
                   key={String(m)}
